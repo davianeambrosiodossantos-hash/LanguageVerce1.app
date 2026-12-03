@@ -1,19 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, BookOpen, Check, ChevronRight, Eye, EyeOff, FileText, Flame, Headphones, LockKeyhole, LogOut, Mail, Menu, MessageCircle, Mic2, Plus, Send, Sparkles, Target, Trash2, Upload, UserRound, X } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ArrowRight, BookOpen, Check, ChevronRight, Eye, EyeOff, FileText, Flame, GraduationCap, Headphones, LockKeyhole, LogOut, Mail, Menu, MessageCircle, Mic2, Plus, Send, Sparkles, Target, Trash2, Upload, UserRound, X } from 'lucide-react';
 import daviImage from '@/assets/davi-neutra.jpg';
 import { supabase } from '@/lib/supabase';
+import { isAdminEmail } from '@/lib/admin';
+import { labelForLanguage, type LanguageRecord, type Profile, type AdminLesson } from '@/lib/types';
+import LessonsTab from '@/components/LessonsTab';
+import AdminGate from '@/components/AdminGate';
 
 type Language = string;
 type AppView = 'welcome' | 'auth' | 'dashboard';
 type AuthMode = 'signup' | 'login';
-type DashboardTab = 'home' | 'davi' | 'admin';
+type DashboardTab = 'home' | 'lessons' | 'davi' | 'admin';
 type Onboarding = { name: string; nativeLanguage: Language; learningLanguage: Language };
-type LanguageRecord = { id: string; name: string; code: string; is_active: boolean; sort_order: number };
-type Profile = { id: string; display_name: string; native_language: Language; learning_language: Language };
 type ChatMessage = { id: number; sender: 'davi' | 'user'; text: string };
-type AdminLesson = { id: string; title: string; pdf_path: string; published: boolean; davi_ready_at: string; created_at: string; languages: { name: string }[] };
-
-const ADMIN_EMAIL = 'davianeambrosiodossantos1@gmail.com';
 const defaultLanguages: LanguageRecord[] = [
   { id: 'preview-pt', name: 'Português', code: 'pt', is_active: true, sort_order: 1 },
   { id: 'preview-en', name: 'English', code: 'en', is_active: true, sort_order: 2 },
@@ -21,9 +20,6 @@ const defaultLanguages: LanguageRecord[] = [
 ];
 const languageLabels: Record<string, string> = { Português: 'Português', English: 'Inglês', Français: 'Francês' };
 const emptyOnboarding: Onboarding = { name: '', nativeLanguage: '', learningLanguage: '' };
-const labelForLanguage = (name: string) => languageLabels[name] ?? name;
-const isAdminEmail = (email: string | null | undefined) => email?.trim().toLowerCase() === ADMIN_EMAIL;
-
 function App() {
   const [view, setView] = useState<AppView>('welcome');
   const [authMode, setAuthMode] = useState<AuthMode>('signup');
@@ -117,7 +113,7 @@ function Dashboard({ profile, email, languages, isAdmin, onLanguagesChanged, onS
   const [activeTab, setActiveTab] = useState<DashboardTab>('home'); const [isMobileNavOpen, setIsMobileNavOpen] = useState(false); const [chatInput, setChatInput] = useState(''); const [messages, setMessages] = useState<ChatMessage[]>([{ id: 1, sender: 'davi', text: 'Oi, ' + profile.display_name + '! Que bom ter você aqui. Vamos dar seu primeiro passo em ' + labelForLanguage(profile.learning_language) + '?' }, { id: 2, sender: 'davi', text: 'Você pode me contar o que gostaria de conseguir fazer nesse idioma.' }]);
   const openTab = (tab: DashboardTab) => { setActiveTab(tab); setIsMobileNavOpen(false); };
   const sendMessage = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const text = chatInput.trim(); if (!text) return; setMessages((current) => [...current, { id: Date.now(), sender: 'user', text }]); setChatInput(''); };
-  return <main className="dashboard-page"><aside className={isMobileNavOpen ? 'sidebar mobile-open' : 'sidebar'}><div className="sidebar-top"><BrandMark compact /><button className="mobile-close" onClick={() => setIsMobileNavOpen(false)} aria-label="Fechar menu"><X size={20} /></button></div><div className="profile-mini"><div className="profile-avatar">{profile.display_name.slice(0, 1).toUpperCase()}</div><div><strong>{profile.display_name}</strong><span>{isAdmin ? 'Administradora' : 'Aprendendo ' + labelForLanguage(profile.learning_language)}</span></div></div><nav className="side-nav" aria-label="Navegação principal"><button className={activeTab === 'home' ? 'nav-item active' : 'nav-item'} onClick={() => openTab('home')}><BookOpen size={19} /> Visão geral</button><button className={activeTab === 'davi' ? 'nav-item active' : 'nav-item'} onClick={() => openTab('davi')}><MessageCircle size={19} /> Falar com a Davi<span className="nav-notification">1</span></button>{isAdmin && <button className={activeTab === 'admin' ? 'nav-item active admin-nav-item' : 'nav-item admin-nav-item'} onClick={() => openTab('admin')}><LockKeyhole size={19} /> Painel admin</button>}</nav><div className="sidebar-bottom"><div className="sidebar-tip"><Sparkles size={16} /><p><strong>Pequenos passos.</strong><br />Grandes conversas.</p></div><button className="logout-button" onClick={() => void onSignOut()}><LogOut size={17} /> Sair da conta</button></div></aside>{isMobileNavOpen && <button className="sidebar-overlay" onClick={() => setIsMobileNavOpen(false)} aria-label="Fechar menu" />}<section className="dashboard-content"><header className="dashboard-header"><button className="mobile-menu" onClick={() => setIsMobileNavOpen(true)} aria-label="Abrir menu"><Menu size={21} /></button><div className="breadcrumb">Seu espaço <ChevronRight size={14} /> {activeTab === 'home' ? 'Visão geral' : activeTab === 'davi' ? 'Falar com a Davi' : 'Painel admin'}</div><div className="header-actions"><button className="icon-button" aria-label="Mensagens" onClick={() => openTab('davi')}><MessageCircle size={19} /><span /></button><div className="header-avatar">{profile.display_name.slice(0, 1).toUpperCase()}</div></div></header>{activeTab === 'home' && <HomeTab profile={profile} onOpenDavi={() => openTab('davi')} />}{activeTab === 'davi' && <DaviTab profile={profile} messages={messages} input={chatInput} onInputChange={setChatInput} onSend={sendMessage} />}{activeTab === 'admin' && isAdmin && <AdminTab languages={languages} onLanguagesChanged={onLanguagesChanged} email={email} />}</section></main>;
+  return <main className="dashboard-page"><aside className={isMobileNavOpen ? 'sidebar mobile-open' : 'sidebar'}><div className="sidebar-top"><BrandMark compact /><button className="mobile-close" onClick={() => setIsMobileNavOpen(false)} aria-label="Fechar menu"><X size={20} /></button></div><div className="profile-mini"><div className="profile-avatar">{profile.display_name.slice(0, 1).toUpperCase()}</div><div><strong>{profile.display_name}</strong><span>{isAdmin ? 'Administradora' : 'Aprendendo ' + labelForLanguage(profile.learning_language)}</span></div></div><nav className="side-nav" aria-label="Navegação principal"><button className={activeTab === 'home' ? 'nav-item active' : 'nav-item'} onClick={() => openTab('home')}><BookOpen size={19} /> Visão geral</button><button className={activeTab === 'lessons' ? 'nav-item active' : 'nav-item'} onClick={() => openTab('lessons')}><GraduationCap size={19} /> Aulas</button><button className={activeTab === 'davi' ? 'nav-item active' : 'nav-item'} onClick={() => openTab('davi')}><MessageCircle size={19} /> Falar com a Davi<span className="nav-notification">1</span></button>{isAdmin && <button className={activeTab === 'admin' ? 'nav-item active admin-nav-item' : 'nav-item admin-nav-item'} onClick={() => openTab('admin')}><LockKeyhole size={19} /> Painel admin</button>}</nav><div className="sidebar-bottom"><div className="sidebar-tip"><Sparkles size={16} /><p><strong>Pequenos passos.</strong><br />Grandes conversas.</p></div><button className="logout-button" onClick={() => void onSignOut()}><LogOut size={17} /> Sair da conta</button></div></aside>{isMobileNavOpen && <button className="sidebar-overlay" onClick={() => setIsMobileNavOpen(false)} aria-label="Fechar menu" />}<section className="dashboard-content"><header className="dashboard-header"><button className="mobile-menu" onClick={() => setIsMobileNavOpen(true)} aria-label="Abrir menu"><Menu size={21} /></button><div className="breadcrumb">Seu espaço <ChevronRight size={14} /> {activeTab === 'home' ? 'Visão geral' : activeTab === 'lessons' ? 'Aulas' : activeTab === 'davi' ? 'Falar com a Davi' : 'Painel admin'}</div><div className="header-actions"><button className="icon-button" aria-label="Mensagens" onClick={() => openTab('davi')}><MessageCircle size={19} /><span /></button><div className="header-avatar">{profile.display_name.slice(0, 1).toUpperCase()}</div></div></header>{activeTab === 'home' && <HomeTab profile={profile} onOpenDavi={() => openTab('davi')} />}{activeTab === 'lessons' && <LessonsTab profile={profile} />}{activeTab === 'davi' && <DaviTab profile={profile} messages={messages} input={chatInput} onInputChange={setChatInput} onSend={sendMessage} />}{activeTab === 'admin' && isAdmin && <AdminGate email={email}><AdminTab languages={languages} onLanguagesChanged={onLanguagesChanged} email={email} /></AdminGate>}</section></main>;
 }
 
 function HomeTab({ profile, onOpenDavi }: { profile: Profile; onOpenDavi: () => void }) {
